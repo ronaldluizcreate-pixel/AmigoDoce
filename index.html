@@ -444,13 +444,13 @@
       </div>
     </section>
 
-    <!-- PAINEL DO GERENCIADOR (aparece automaticamente para Ronald Luiz) -->
+    <!-- PAINEL DO GERENCIADOR (aparece automaticamente para Ronald Luiz, fora do sorteio) -->
     <section class="card hidden" id="view-admin">
       <div class="card-title">
         <span>👑 Painel do Gerenciador</span>
         <span class="status-pill" id="adminStatusPill">Organizador</span>
       </div>
-      <p class="card-desc">Visível apenas para Ronald Luiz. Quando todos estiverem na lista, clique em sortear.</p>
+      <p class="card-desc">Você está no modo organizador (não participa do sorteio). Quando todos estiverem na lista, clique em sortear.</p>
 
       <div class="stack">
         <button class="btn" id="drawBtn">🎲 Realizar Sorteio</button>
@@ -460,6 +460,10 @@
       <div style="margin-top: 14px;">
         <label>Gerenciar participantes</label>
         <div class="list" id="adminList" style="margin-top: 6px;"></div>
+      </div>
+
+      <div style="text-align: center;">
+        <button type="button" class="link-btn" onclick="clearLocalUser()">Sair do modo gerenciador</button>
       </div>
     </section>
 
@@ -550,7 +554,8 @@
       participantes = data || [];
       sorteioRealizado = participantes.length > 0 && participantes.every((p) => Boolean(p.tirou_id));
 
-      if (currentUser) {
+      // Mantém o gerenciador logado mesmo sem estar na tabela do banco
+      if (currentUser && !isAdminUser(currentUser)) {
         const stillExists = participantes.find((p) => p.id === currentUser.id);
         if (!stillExists) {
           localStorage.removeItem(STORAGE_KEY);
@@ -577,6 +582,11 @@
       if (!currentUser) {
         viewJoin.classList.remove("hidden");
         $("headerSubtitle").textContent = "Entre com seu nome uma única vez para participar.";
+      } else if (isAdminUser(currentUser)) {
+        viewAdmin.classList.remove("hidden");
+        $("adminStatusPill").textContent = sorteioRealizado ? "Sorteio feito" : "Aguardando";
+        $("adminStatusPill").classList.toggle("done", sorteioRealizado);
+        $("headerSubtitle").textContent = "Modo gerenciador ativo (fora do sorteio).";
       } else if (!sorteioRealizado) {
         viewWaiting.classList.remove("hidden");
         $("waitName").textContent = currentUser.nome;
@@ -585,12 +595,6 @@
         viewReveal.classList.remove("hidden");
         $("revealUserName").textContent = currentUser.nome;
         $("headerSubtitle").textContent = "Sorteio realizado! Descubra quem você tirou.";
-      }
-
-      if (isAdminUser(currentUser)) {
-        viewAdmin.classList.remove("hidden");
-        $("adminStatusPill").textContent = sorteioRealizado ? "Sorteio feito" : "Aguardando";
-        $("adminStatusPill").classList.toggle("done", sorteioRealizado);
       }
 
       const list = $("participantsList");
@@ -640,14 +644,23 @@
     // Entrar no sorteio
     $("joinForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const nome = $("nome").value.trim();
+      const doce = $("doce").value.trim();
+      const pin = $("pin").value.trim();
+
+      // Se for Ronald Luiz, entra direto no modo gerenciador sem participar do sorteio
+      if (nome.toLowerCase() === ADMIN_NAME) {
+        saveLocalUser({ id: "admin", nome: "Ronald Luiz", isAdmin: true });
+        $("joinForm").reset();
+        showToast("Painel do gerenciador liberado! 👑");
+        render();
+        return;
+      }
+
       if (sorteioRealizado) {
         showToast("O sorteio já foi realizado.");
         return;
       }
-
-      const nome = $("nome").value.trim();
-      const doce = $("doce").value.trim();
-      const pin = $("pin").value.trim();
 
       if (!/^\d{4}$/.test(pin)) {
         showToast("O PIN precisa ter exatamente 4 números.");
@@ -685,7 +698,7 @@
     // Revelar resultado
     $("revealForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || isAdminUser(currentUser)) return;
       const pin = $("revealPin").value.trim();
       const resultBox = $("revealResult");
 
