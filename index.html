@@ -384,7 +384,7 @@
       <p class="subtitle" id="headerSubtitle">Entre com seu nome uma única vez para participar.</p>
     </header>
 
-    <!-- TELA 1: CADASTRO (só aparece na 1ª vez no dispositivo) -->
+    <!-- TELA 1: CADASTRO (antes do sorteio, 1ª vez no dispositivo) -->
     <section class="card hidden" id="view-join">
       <div class="card-title">
         <span>Entrar no sorteio</span>
@@ -409,7 +409,7 @@
       </form>
     </section>
 
-    <!-- TELA 2: AGUARDANDO SORTEIO (aparece para quem já entrou) -->
+    <!-- TELA 2: AGUARDANDO SORTEIO (antes do sorteio, para quem já entrou) -->
     <section class="card hidden" id="view-waiting">
       <div class="waiting-box">
         <div class="waiting-emoji">⏳</div>
@@ -422,24 +422,28 @@
       </div>
     </section>
 
-    <!-- TELA 3: REVELAÇÃO (aparece automaticamente após o sorteio) -->
+    <!-- TELA 3: LOGIN + REVELAÇÃO (após o sorteio) -->
     <section class="card hidden" id="view-reveal">
       <div class="card-title">
         <span>O sorteio foi feito!</span>
         <span class="status-pill done">Pronto</span>
       </div>
-      <p class="card-desc">Olá, <strong id="revealUserName"></strong>! Digite seu PIN de 4 dígitos para revelar quem você tirou.</p>
+      <p class="card-desc" id="revealDesc">Digite seu nome e seu PIN de 4 dígitos para descobrir quem você tirou.</p>
 
       <form id="revealForm">
+        <div class="field" id="revealNameField">
+          <label for="revealNameInput">Seu nome</label>
+          <input type="text" id="revealNameInput" placeholder="Digite seu nome" maxlength="40" autocomplete="name" />
+        </div>
         <div class="field">
           <label for="revealPin">Seu PIN de 4 dígitos</label>
           <input type="password" id="revealPin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" required />
         </div>
-        <button type="submit" class="btn" id="revealBtn">Revelar meu amigo doce</button>
+        <button type="submit" class="btn" id="revealBtn">Ver quem eu tirei</button>
       </form>
 
       <div id="revealResult" class="hidden"></div>
-      <div style="text-align: center;">
+      <div style="text-align: center;" id="switchUserRevealWrap">
         <button type="button" class="link-btn" id="switchUserBtn2">Não é você? Trocar pessoa</button>
       </div>
     </section>
@@ -516,6 +520,7 @@
       currentUser = null;
       localStorage.removeItem(STORAGE_KEY);
       $("revealResult").classList.add("hidden");
+      $("revealForm").reset();
       render();
     }
 
@@ -579,22 +584,34 @@
       viewReveal.classList.add("hidden");
       viewAdmin.classList.add("hidden");
 
-      if (!currentUser) {
-        viewJoin.classList.remove("hidden");
-        $("headerSubtitle").textContent = "Entre com seu nome uma única vez para participar.";
-      } else if (isAdminUser(currentUser)) {
+      if (isAdminUser(currentUser)) {
         viewAdmin.classList.remove("hidden");
         $("adminStatusPill").textContent = sorteioRealizado ? "Sorteio feito" : "Aguardando";
         $("adminStatusPill").classList.toggle("done", sorteioRealizado);
         $("headerSubtitle").textContent = "Modo gerenciador ativo (fora do sorteio).";
-      } else if (!sorteioRealizado) {
+      } else if (sorteioRealizado) {
+        // Após o sorteio, a tela principal vira sempre login (Nome + PIN) e botão "Ver quem eu tirei"
+        viewReveal.classList.remove("hidden");
+        $("headerSubtitle").textContent = "Sorteio realizado! Descubra quem você tirou.";
+
+        if (currentUser) {
+          $("revealNameField").classList.add("hidden");
+          $("revealNameInput").required = false;
+          $("revealDesc").innerHTML = `Olá, <strong>${escapeHtml(currentUser.nome)}</strong>! Digite seu PIN de 4 dígitos para revelar quem você tirou.`;
+          $("switchUserRevealWrap").classList.remove("hidden");
+        } else {
+          $("revealNameField").classList.remove("hidden");
+          $("revealNameInput").required = true;
+          $("revealDesc").textContent = "Digite seu nome e seu PIN de 4 dígitos para descobrir quem você tirou.";
+          $("switchUserRevealWrap").classList.add("hidden");
+        }
+      } else if (!currentUser) {
+        viewJoin.classList.remove("hidden");
+        $("headerSubtitle").textContent = "Entre com seu nome uma única vez para participar.";
+      } else {
         viewWaiting.classList.remove("hidden");
         $("waitName").textContent = currentUser.nome;
         $("headerSubtitle").textContent = "Aguardando o início do sorteio.";
-      } else {
-        viewReveal.classList.remove("hidden");
-        $("revealUserName").textContent = currentUser.nome;
-        $("headerSubtitle").textContent = "Sorteio realizado! Descubra quem você tirou.";
       }
 
       const list = $("participantsList");
@@ -638,17 +655,16 @@
       if (confirm("Deseja sair deste perfil neste celular?")) clearLocalUser();
     });
     $("switchUserBtn2").addEventListener("click", () => {
-      if (confirm("Deseja sair deste perfil neste celular?")) clearLocalUser();
+      clearLocalUser();
     });
 
-    // Entrar no sorteio
+    // Entrar no sorteio (antes do sorteio)
     $("joinForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const nome = $("nome").value.trim();
       const doce = $("doce").value.trim();
       const pin = $("pin").value.trim();
 
-      // Se for Ronald Luiz, entra direto no modo gerenciador sem participar do sorteio
       if (nome.toLowerCase() === ADMIN_NAME) {
         saveLocalUser({ id: "admin", nome: "Ronald Luiz", isAdmin: true });
         $("joinForm").reset();
@@ -695,17 +711,42 @@
       loadParticipantes();
     });
 
-    // Revelar resultado
+    // Login e Revelação (após o sorteio)
     $("revealForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser || isAdminUser(currentUser)) return;
       const pin = $("revealPin").value.trim();
       const resultBox = $("revealResult");
+
+      let targetUser = currentUser;
+
+      // Se ainda não estiver salvo neste dispositivo, busca pelo nome digitado
+      if (!targetUser) {
+        const nomeDigitado = $("revealNameInput").value.trim();
+        if (!nomeDigitado) {
+          showToast("Digite seu nome.");
+          return;
+        }
+
+        if (nomeDigitado.toLowerCase() === ADMIN_NAME) {
+          saveLocalUser({ id: "admin", nome: "Ronald Luiz", isAdmin: true });
+          $("revealForm").reset();
+          showToast("Painel do gerenciador liberado! 👑");
+          render();
+          return;
+        }
+
+        const encontrado = participantes.find((p) => p.nome.toLowerCase() === nomeDigitado.toLowerCase());
+        if (!encontrado) {
+          showToast("Nome não encontrado na lista.");
+          return;
+        }
+        targetUser = encontrado;
+      }
 
       const { data, error } = await supabaseClient
         .from(TABLE)
         .select("id, nome, pin, tirou_id")
-        .eq("id", currentUser.id)
+        .eq("id", targetUser.id)
         .single();
 
       if (error || !data) {
@@ -717,6 +758,12 @@
         resultBox.classList.add("hidden");
         showToast("PIN incorreto!");
         return;
+      }
+
+      // Salva no aparelho após confirmar o PIN correto
+      if (!currentUser) {
+        saveLocalUser({ id: data.id, nome: data.nome });
+        render();
       }
 
       const sorteado = participantes.find((p) => p.id === data.tirou_id);
