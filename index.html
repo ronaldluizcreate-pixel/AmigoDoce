@@ -7,31 +7,82 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f8f6f2;
-      --surface: #ffffff;
-      --surface-soft: #f3eee7;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-soft: rgba(243, 238, 231, 0.82);
       --text: #221f1c;
-      --muted: #6e675f;
-      --border: #e6dfd5;
+      --muted: #5c554d;
+      --border: rgba(255, 255, 255, 0.72);
       --accent: #b84a39;
       --accent-hover: #9f3d2e;
-      --accent-soft: #faebe8;
+      --accent-soft: rgba(250, 235, 232, 0.92);
       --ok: #2e7d5b;
-      --ok-soft: #e8f5ee;
-      --radius: 18px;
-      --shadow: 0 8px 30px rgba(34, 31, 28, 0.06);
+      --ok-soft: rgba(232, 245, 238, 0.95);
+      --radius: 20px;
+      --shadow: 0 12px 36px rgba(24, 18, 16, 0.12);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       justify-content: center;
       padding: 20px 16px 48px;
+      position: relative;
+      overflow-x: hidden;
+      background: #f4efe8;
+    }
+
+    /* Papel de parede animado e desfocado: roleta colorida girando */
+    .roulette-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .roulette-wheel {
+      width: 170vmax;
+      height: 170vmax;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: conic-gradient(
+        #ff6b6b 0deg 30deg,
+        #ffa94d 30deg 60deg,
+        #ffd43b 60deg 90deg,
+        #69db7c 90deg 120deg,
+        #38d9a9 120deg 150deg,
+        #4dabf7 150deg 180deg,
+        #748ffc 180deg 210deg,
+        #b197fc 210deg 240deg,
+        #f783ac 240deg 270deg,
+        #ff8787 270deg 300deg,
+        #ffc078 300deg 330deg,
+        #a9e34b 330deg 360deg
+      );
+      filter: blur(56px) saturate(1.15);
+      opacity: 0.55;
+      animation: spinRoulette 26s linear infinite;
+      will-change: transform;
+    }
+
+    .roulette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(255, 252, 248, 0.35), rgba(248, 244, 238, 0.58));
+    }
+
+    @keyframes spinRoulette {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     .app {
@@ -40,62 +91,51 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      position: relative;
+      z-index: 1;
     }
 
     .header {
       text-align: center;
       padding: 12px 8px 4px;
-      position: relative;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--accent-soft);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--accent);
       font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
+      font-weight: 700;
+      padding: 6px 14px;
       border-radius: 999px;
       margin-bottom: 10px;
       letter-spacing: 0.02em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      border: 1px solid var(--border);
     }
 
     h1 {
-      font-size: 26px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .subtitle {
-      color: var(--muted);
+      color: #463f38;
       font-size: 14px;
       margin-top: 6px;
+      font-weight: 500;
     }
-
-    .admin-btn {
-      position: absolute;
-      top: 10px;
-      right: 4px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      transition: all 0.18s ease;
-    }
-    .admin-btn:hover { color: var(--text); border-color: #cfc6b9; }
 
     .card {
       background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
@@ -109,12 +149,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .card-desc {
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 14px;
+      line-height: 1.45;
     }
 
     .status-pill {
@@ -127,35 +169,11 @@
       border-radius: 999px;
       background: var(--surface-soft);
       color: var(--muted);
+      white-space: nowrap;
     }
     .status-pill.done {
       background: var(--ok-soft);
       color: var(--ok);
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--surface-soft);
-      padding: 4px;
-      border-radius: 14px;
-      gap: 4px;
-    }
-    .tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 13.5px;
-      padding: 10px;
-      border-radius: 11px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-    .tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
 
     .field {
@@ -171,20 +189,20 @@
       color: var(--muted);
     }
 
-    input, select {
+    input {
       width: 100%;
       padding: 12px 14px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(110, 103, 95, 0.2);
       border-radius: 12px;
-      background: #fcfbf9;
+      background: rgba(255, 255, 255, 0.9);
       font-size: 15px;
       color: var(--text);
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input:focus, select:focus {
+    input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(184, 74, 57, 0.12);
+      box-shadow: 0 0 0 3px rgba(184, 74, 57, 0.14);
       background: #fff;
     }
 
@@ -205,10 +223,36 @@
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-danger {
-      background: #fdeceb;
+      background: rgba(253, 236, 235, 0.95);
       color: #a3261d;
     }
     .btn-danger:hover { background: #fbdad8; }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 12px;
+      display: inline-block;
+    }
+    .link-btn:hover { color: var(--text); }
+
+    .waiting-box {
+      text-align: center;
+      padding: 10px 4px;
+    }
+    .waiting-emoji {
+      font-size: 38px;
+      margin-bottom: 8px;
+    }
+    .waiting-title {
+      font-size: 18px;
+      font-weight: 750;
+      margin-bottom: 6px;
+    }
 
     .list {
       display: flex;
@@ -223,9 +267,9 @@
       justify-content: space-between;
       gap: 10px;
       padding: 11px 12px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(110, 103, 95, 0.12);
       border-radius: 13px;
-      background: #fcfbf9;
+      background: rgba(255, 255, 255, 0.72);
     }
 
     .person-info { min-width: 0; }
@@ -259,8 +303,8 @@
       color: var(--muted);
       font-size: 13.5px;
       padding: 16px 8px;
-      background: #fcfbf9;
-      border: 1px dashed var(--border);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px dashed rgba(110, 103, 95, 0.25);
       border-radius: 12px;
     }
 
@@ -289,7 +333,7 @@
     .reveal-hint {
       font-size: 13.5px;
       color: #5c4b47;
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.8);
       display: inline-block;
       padding: 6px 12px;
       border-radius: 10px;
@@ -318,46 +362,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(20, 18, 16, 0.42);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
-      max-height: 88vh;
-      overflow-y: auto;
-      animation: fadeUp 0.2s ease;
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .close-btn {
-      border: none;
-      background: var(--surface-soft);
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 16px;
-    }
-
     .stack { display: flex; flex-direction: column; gap: 10px; }
     .hidden { display: none !important; }
 
@@ -368,31 +372,30 @@
   </style>
 </head>
 <body>
+  <div class="roulette-bg" aria-hidden="true">
+    <div class="roulette-wheel"></div>
+  </div>
+  <div class="roulette-overlay" aria-hidden="true"></div>
+
   <div class="app">
     <header class="header">
-      <button class="admin-btn" id="openAdminBtn" title="Área do organizador">🔒</button>
       <div class="badge">🍫 Amigo Doce 2026</div>
       <h1>Família França</h1>
-      <p class="subtitle">Coloque seu nome, crie um PIN de 4 dígitos e aguarde o sorteio.</p>
+      <p class="subtitle" id="headerSubtitle">Entre com seu nome uma única vez para participar.</p>
     </header>
 
-    <div class="tabs">
-      <button class="tab active" data-tab="entrar">Entrar no sorteio</button>
-      <button class="tab" data-tab="revelar">Ver quem eu tirei</button>
-    </div>
-
-    <!-- ABA: ENTRAR -->
-    <section class="card" id="tab-entrar">
+    <!-- TELA 1: CADASTRO (só aparece na 1ª vez no dispositivo) -->
+    <section class="card hidden" id="view-join">
       <div class="card-title">
-        <span>Confirmar participação</span>
-        <span class="status-pill" id="statusPill">Aguardando sorteio</span>
+        <span>Entrar no sorteio</span>
+        <span class="status-pill">Inscrições abertas</span>
       </div>
-      <p class="card-desc" id="joinDesc">Seu PIN serve apenas para você revelar o seu resultado depois.</p>
+      <p class="card-desc">Seu aparelho vai lembrar de você automaticamente nas próximas visitas.</p>
 
       <form id="joinForm">
         <div class="field">
           <label for="nome">Seu nome</label>
-          <input type="text" id="nome" placeholder="Ex: Ronald" required maxlength="40" />
+          <input type="text" id="nome" placeholder="Ex: Maria Clara" required maxlength="40" />
         </div>
         <div class="field">
           <label for="doce">Doce favorito ou observação (opcional)</label>
@@ -402,35 +405,65 @@
           <label for="pin">Crie um PIN de 4 dígitos</label>
           <input type="password" id="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Ex: 1234" required />
         </div>
-        <button type="submit" class="btn" id="joinBtn">Entrar na lista</button>
+        <button type="submit" class="btn" id="joinBtn">Confirmar minha participação</button>
       </form>
     </section>
 
-    <!-- ABA: REVELAR -->
-    <section class="card hidden" id="tab-revelar">
-      <div class="card-title">
-        <span>Descobrir meu amigo doce</span>
+    <!-- TELA 2: AGUARDANDO SORTEIO (aparece para quem já entrou) -->
+    <section class="card hidden" id="view-waiting">
+      <div class="waiting-box">
+        <div class="waiting-emoji">⏳</div>
+        <div class="waiting-title">Olá, <span id="waitName"></span>!</div>
+        <p class="card-desc" style="margin-bottom: 0;">
+          Seu nome já está confirmado na lista.<br />
+          Agora é só aguardar o sorteio ser realizado!
+        </p>
+        <button type="button" class="link-btn" id="switchUserBtn1">Não é você? Trocar pessoa</button>
       </div>
-      <p class="card-desc">Selecione seu nome e digite o PIN que você criou ao entrar.</p>
+    </section>
+
+    <!-- TELA 3: REVELAÇÃO (aparece automaticamente após o sorteio) -->
+    <section class="card hidden" id="view-reveal">
+      <div class="card-title">
+        <span>O sorteio foi feito!</span>
+        <span class="status-pill done">Pronto</span>
+      </div>
+      <p class="card-desc">Olá, <strong id="revealUserName"></strong>! Digite seu PIN de 4 dígitos para revelar quem você tirou.</p>
 
       <form id="revealForm">
-        <div class="field">
-          <label for="revealSelect">Quem é você?</label>
-          <select id="revealSelect" required>
-            <option value="">Selecione seu nome...</option>
-          </select>
-        </div>
         <div class="field">
           <label for="revealPin">Seu PIN de 4 dígitos</label>
           <input type="password" id="revealPin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" required />
         </div>
-        <button type="submit" class="btn" id="revealBtn">Revelar resultado</button>
+        <button type="submit" class="btn" id="revealBtn">Revelar meu amigo doce</button>
       </form>
 
       <div id="revealResult" class="hidden"></div>
+      <div style="text-align: center;">
+        <button type="button" class="link-btn" id="switchUserBtn2">Não é você? Trocar pessoa</button>
+      </div>
     </section>
 
-    <!-- LISTA DE PARTICIPANTES -->
+    <!-- PAINEL DO GERENCIADOR (aparece automaticamente para Ronald Luiz) -->
+    <section class="card hidden" id="view-admin">
+      <div class="card-title">
+        <span>👑 Painel do Gerenciador</span>
+        <span class="status-pill" id="adminStatusPill">Organizador</span>
+      </div>
+      <p class="card-desc">Visível apenas para Ronald Luiz. Quando todos estiverem na lista, clique em sortear.</p>
+
+      <div class="stack">
+        <button class="btn" id="drawBtn">🎲 Realizar Sorteio</button>
+        <button class="btn btn-danger" id="resetDrawBtn">↺ Limpar sorteio (manter nomes)</button>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label>Gerenciar participantes</label>
+        <div class="list" id="adminList" style="margin-top: 6px;"></div>
+      </div>
+    </section>
+
+    <!-- LISTA PÚBLICA DE PARTICIPANTES -->
     <section class="card">
       <div class="card-title">
         <span>Participantes</span>
@@ -442,44 +475,14 @@
     </section>
   </div>
 
-  <!-- MODAL ADMIN -->
-  <div class="modal-backdrop" id="adminModal">
-    <div class="modal">
-      <div class="modal-head">
-        <h3>Área do Organizador</h3>
-        <button class="close-btn" id="closeAdminBtn">✕</button>
-      </div>
-
-      <div id="adminLoginView">
-        <div class="field">
-          <label for="adminPass">Senha do organizador</label>
-          <input type="password" id="adminPass" placeholder="Digite a senha" />
-        </div>
-        <button class="btn" id="adminLoginBtn">Entrar</button>
-      </div>
-
-      <div id="adminPanelView" class="hidden stack">
-        <p class="card-desc" style="margin-bottom: 4px;">
-          Gerencie a lista e execute o sorteio quando todo mundo entrar.
-        </p>
-        <button class="btn" id="drawBtn">🎲 Realizar Sorteio</button>
-        <button class="btn btn-danger" id="resetDrawBtn">↺ Limpar sorteio (manter nomes)</button>
-
-        <div style="margin-top: 8px;">
-          <label>Remover participante</label>
-          <div class="list" id="adminList" style="margin-top: 6px;"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="toast" id="toast"></div>
 
   <script>
     // ====== CONFIGURAÇÃO ======
     const SUPABASE_URL = "https://mjczcycnolipfwmgcboz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_A2VOrH1CRd-dg1b04Wb76Q_QHJ3LSZ6";
-    const ADMIN_PASSWORD = "franca2026";
+    const ADMIN_NAME = "ronald luiz";
+    const STORAGE_KEY = "amigo_doce_franca_user";
     // ==========================
 
     const TABLE = "participantes_amigo_doce";
@@ -487,9 +490,34 @@
 
     let participantes = [];
     let sorteioRealizado = false;
-    let adminUnlocked = false;
+    let currentUser = loadLocalUser();
 
     const $ = (id) => document.getElementById(id);
+
+    function loadLocalUser() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalUser(user) {
+      currentUser = user;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    }
+
+    function clearLocalUser() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEY);
+      $("revealResult").classList.add("hidden");
+      render();
+    }
+
+    function isAdminUser(user) {
+      return Boolean(user && user.nome && user.nome.trim().toLowerCase() === ADMIN_NAME);
+    }
 
     function showToast(msg) {
       const el = $("toast");
@@ -497,35 +525,6 @@
       el.classList.add("show");
       clearTimeout(el._timer);
       el._timer = setTimeout(() => el.classList.remove("show"), 2800);
-    }
-
-    // Tabs
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.tab;
-        $("tab-entrar").classList.toggle("hidden", target !== "entrar");
-        $("tab-revelar").classList.toggle("hidden", target !== "revelar");
-      });
-    });
-
-    // Carregar participantes
-    async function loadParticipantes() {
-      const { data, error } = await supabaseClient
-        .from(TABLE)
-        .select("id, nome, doce_favorito, tirou_id, created_at")
-        .order("created_at", { ascending: true });
-
-      if (error) {
-        console.error(error);
-        $("participantsList").innerHTML = `<div class="empty">Erro ao conectar no Supabase. Confira se a tabela foi criada com o SQL.</div>`;
-        return;
-      }
-
-      participantes = data || [];
-      sorteioRealizado = participantes.length > 0 && participantes.every((p) => Boolean(p.tirou_id));
-      render();
     }
 
     function escapeHtml(str) {
@@ -536,20 +535,62 @@
         .replace(/"/g, "&quot;");
     }
 
+    async function loadParticipantes() {
+      const { data, error } = await supabaseClient
+        .from(TABLE)
+        .select("id, nome, doce_favorito, tirou_id, created_at")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        console.error(error);
+        $("participantsList").innerHTML = `<div class="empty">Erro ao conectar no Supabase.</div>`;
+        return;
+      }
+
+      participantes = data || [];
+      sorteioRealizado = participantes.length > 0 && participantes.every((p) => Boolean(p.tirou_id));
+
+      if (currentUser) {
+        const stillExists = participantes.find((p) => p.id === currentUser.id);
+        if (!stillExists) {
+          localStorage.removeItem(STORAGE_KEY);
+          currentUser = null;
+        }
+      }
+
+      render();
+    }
+
     function render() {
       $("countPill").textContent = `${participantes.length} ${participantes.length === 1 ? "pessoa" : "pessoas"}`;
 
-      const statusPill = $("statusPill");
-      if (sorteioRealizado) {
-        statusPill.textContent = "Sorteio realizado!";
-        statusPill.classList.add("done");
-        $("joinForm").querySelectorAll("input, button").forEach((el) => (el.disabled = true));
-        $("joinDesc").textContent = "O sorteio já foi feito! Vá na aba \"Ver quem eu tirei\".";
+      const viewJoin = $("view-join");
+      const viewWaiting = $("view-waiting");
+      const viewReveal = $("view-reveal");
+      const viewAdmin = $("view-admin");
+
+      viewJoin.classList.add("hidden");
+      viewWaiting.classList.add("hidden");
+      viewReveal.classList.add("hidden");
+      viewAdmin.classList.add("hidden");
+
+      if (!currentUser) {
+        viewJoin.classList.remove("hidden");
+        $("headerSubtitle").textContent = "Entre com seu nome uma única vez para participar.";
+      } else if (!sorteioRealizado) {
+        viewWaiting.classList.remove("hidden");
+        $("waitName").textContent = currentUser.nome;
+        $("headerSubtitle").textContent = "Aguardando o início do sorteio.";
       } else {
-        statusPill.textContent = "Aguardando sorteio";
-        statusPill.classList.remove("done");
-        $("joinForm").querySelectorAll("input, button").forEach((el) => (el.disabled = false));
-        $("joinDesc").textContent = "Seu PIN serve apenas para você revelar o seu resultado depois.";
+        viewReveal.classList.remove("hidden");
+        $("revealUserName").textContent = currentUser.nome;
+        $("headerSubtitle").textContent = "Sorteio realizado! Descubra quem você tirou.";
+      }
+
+      if (isAdminUser(currentUser)) {
+        viewAdmin.classList.remove("hidden");
+        $("adminStatusPill").textContent = sorteioRealizado ? "Sorteio feito" : "Aguardando";
+        $("adminStatusPill").classList.toggle("done", sorteioRealizado);
       }
 
       const list = $("participantsList");
@@ -570,13 +611,6 @@
           .join("");
       }
 
-      const select = $("revealSelect");
-      const currentVal = select.value;
-      select.innerHTML =
-        `<option value="">Selecione seu nome...</option>` +
-        participantes.map((p) => `<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join("");
-      select.value = currentVal;
-
       const adminList = $("adminList");
       if (participantes.length === 0) {
         adminList.innerHTML = `<div class="empty">Nenhum participante.</div>`;
@@ -596,10 +630,20 @@
       }
     }
 
+    $("switchUserBtn1").addEventListener("click", () => {
+      if (confirm("Deseja sair deste perfil neste celular?")) clearLocalUser();
+    });
+    $("switchUserBtn2").addEventListener("click", () => {
+      if (confirm("Deseja sair deste perfil neste celular?")) clearLocalUser();
+    });
+
     // Entrar no sorteio
     $("joinForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (sorteioRealizado) return;
+      if (sorteioRealizado) {
+        showToast("O sorteio já foi realizado.");
+        return;
+      }
 
       const nome = $("nome").value.trim();
       const doce = $("doce").value.trim();
@@ -610,22 +654,29 @@
         return;
       }
 
-      const jaExiste = participantes.some((p) => p.nome.toLowerCase() === nome.toLowerCase());
-      if (jaExiste) {
-        showToast("Esse nome já está na lista! Use nome + sobrenome.");
+      const existente = participantes.find((p) => p.nome.toLowerCase() === nome.toLowerCase());
+      if (existente) {
+        saveLocalUser({ id: existente.id, nome: existente.nome });
+        showToast(`Bem-vindo de volta, ${existente.nome}!`);
+        render();
         return;
       }
 
       $("joinBtn").disabled = true;
-      const { error } = await supabaseClient.from(TABLE).insert([{ nome, doce_favorito: doce || null, pin }]);
+      const { data, error } = await supabaseClient
+        .from(TABLE)
+        .insert([{ nome, doce_favorito: doce || null, pin }])
+        .select("id, nome")
+        .single();
       $("joinBtn").disabled = false;
 
-      if (error) {
+      if (error || !data) {
         console.error(error);
         showToast("Erro ao salvar. Tente novamente.");
         return;
       }
 
+      saveLocalUser({ id: data.id, nome: data.nome });
       $("joinForm").reset();
       showToast("Você entrou no Amigo Doce! 🎉");
       loadParticipantes();
@@ -634,19 +685,14 @@
     // Revelar resultado
     $("revealForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("revealSelect").value;
+      if (!currentUser) return;
       const pin = $("revealPin").value.trim();
       const resultBox = $("revealResult");
-
-      if (!sorteioRealizado) {
-        showToast("O sorteio ainda não foi realizado.");
-        return;
-      }
 
       const { data, error } = await supabaseClient
         .from(TABLE)
         .select("id, nome, pin, tirou_id")
-        .eq("id", id)
+        .eq("id", currentUser.id)
         .single();
 
       if (error || !data) {
@@ -677,23 +723,6 @@
       $("revealPin").value = "";
     });
 
-    // Admin modal
-    $("openAdminBtn").addEventListener("click", () => $("adminModal").classList.add("open"));
-    $("closeAdminBtn").addEventListener("click", () => $("adminModal").classList.remove("open"));
-    $("adminModal").addEventListener("click", (e) => {
-      if (e.target === $("adminModal")) $("adminModal").classList.remove("open");
-    });
-
-    $("adminLoginBtn").addEventListener("click", () => {
-      if ($("adminPass").value === ADMIN_PASSWORD) {
-        adminUnlocked = true;
-        $("adminLoginView").classList.add("hidden");
-        $("adminPanelView").classList.remove("hidden");
-      } else {
-        showToast("Senha incorreta.");
-      }
-    });
-
     // Algoritmo de sorteio (ninguém tira a si mesmo)
     function gerarPares(lista) {
       const ids = lista.map((p) => p.id);
@@ -712,7 +741,7 @@
     }
 
     $("drawBtn").addEventListener("click", async () => {
-      if (!adminUnlocked) return;
+      if (!isAdminUser(currentUser)) return;
       if (participantes.length < 2) {
         showToast("Precisa de pelo menos 2 pessoas para sortear.");
         return;
@@ -732,12 +761,11 @@
       $("drawBtn").disabled = false;
 
       showToast("Sorteio realizado com sucesso! 🎲");
-      $("adminModal").classList.remove("open");
       loadParticipantes();
     });
 
     $("resetDrawBtn").addEventListener("click", async () => {
-      if (!adminUnlocked) return;
+      if (!isAdminUser(currentUser)) return;
       if (!confirm("Limpar o sorteio atual e reabrir as inscrições?")) return;
 
       const { error } = await supabaseClient
@@ -755,7 +783,7 @@
     });
 
     window.removeParticipante = async (id) => {
-      if (!adminUnlocked) return;
+      if (!isAdminUser(currentUser)) return;
       if (!confirm("Remover essa pessoa da lista?")) return;
       await supabaseClient.from(TABLE).delete().eq("id", id);
       showToast("Participante removido.");
